@@ -1,0 +1,13 @@
+# Transcripts are under NDA: never commit them or anything derived from them
+backend/data/
+data/
+*.pdf
+!backend/data/demo_transcript.pdf
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+frontend/dist/
+.env

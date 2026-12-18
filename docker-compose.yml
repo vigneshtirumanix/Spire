@@ -1,0 +1,48 @@
+# Full stack: PostgreSQL + FastAPI backend (with models) + React frontend.
+#   docker compose up --build             -> http://localhost:8080
+#   docker compose --profile llm up --build   also starts Ollama for local values/challenges extraction
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: spire
+      POSTGRES_PASSWORD: spire
+      POSTGRES_DB: spire
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spire"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://spire:spire@db:5432/spire
+      SPIRE_APP__UPLOAD_DIR: /data/uploads
+      SPIRE_APP__PRELOAD_MODELS: "true"
+      SPIRE_APP__ACCESS_KEY: ${ACCESS_KEY:-}
+      SPIRE_LLM__PROVIDER: ${LLM_PROVIDER:-none}
+      SPIRE_LLM__MODEL: ${LLM_MODEL:-llama3.1:8b}
+      SPIRE_LLM__OLLAMA_URL: http://ollama:11434
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes: [uploads:/data/uploads]
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [backend]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    volumes: [ollama:/root/.ollama]
+    ports: ["11434:11434"]
+
+volumes:
+  pgdata:
+  uploads:
+  ollama:
